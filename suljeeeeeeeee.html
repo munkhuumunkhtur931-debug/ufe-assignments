@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="mn">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subnet Calculator + IP Range Validator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .calculator-card {
+            max-width: 800px;
+            width: 100%;
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            transition: transform 0.3s;
+        }
+
+        .calculator-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 0.95rem;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        /* Input Section */
+        .input-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 16px;
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+
+        .input-field {
+            flex: 2;
+            min-width: 200px;
+        }
+
+        .input-field label {
+            display: block;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        .input-field input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .input-field input:focus {
+            outline: none;
+            border-color: #2a5298;
+            box-shadow: 0 0 0 3px rgba(42, 82, 152, 0.1);
+        }
+
+        .input-field .hint {
+            font-size: 0.8rem;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        button {
+            flex: 1;
+            min-width: 120px;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Results Section */
+        .results-section {
+            margin-bottom: 30px;
+        }
+
+        .result-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+
+        .result-title {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #2a5298;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .result-value {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #1e3c72;
+            font-family: 'Courier New', monospace;
+            word-break: break-all;
+        }
+
+        .result-value.small {
+            font-size: 1rem;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+
+        /* Validation Section */
+        .validation-section {
+            background: #e8f4f8;
+            border-radius: 16px;
+            padding: 20px;
+            border-left: 4px solid #2a5298;
+        }
+
+        .validation-title {
+            font-weight: 600;
+            color: #1e3c72;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .validation-status {
+            padding: 15px;
+            border-radius: 12px;
+            background: white;
+        }
+
+        .status-valid {
+            color: #27ae60;
+            background: #d5f4e6;
+            padding: 10px;
+            border-radius: 8px;
+            display: inline-block;
+        }
+
+        .status-invalid {
+            color: #e74c3c;
+            background: #fee;
+            padding: 10px;
+            border-radius: 8px;
+            display: inline-block;
+        }
+
+        .test-ip-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .test-ip-group input {
+            flex: 2;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .test-ip-group button {
+            flex: 1;
+            background: #2a5298;
+            padding: 10px 15px;
+            font-size: 0.9rem;
+        }
+
+        .error-message {
+            background: #fee;
+            color: #e74c3c;
+            padding: 12px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            border-left: 4px solid #e74c3c;
+        }
+
+        footer {
+            background: #f8f9fa;
+            padding: 15px 30px;
+            text-align: center;
+            color: #666;
+            font-size: 0.85rem;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        @media (max-width: 600px) {
+            .content {
+                padding: 20px;
+            }
+
+            .result-value {
+                font-size: 1rem;
+            }
+
+            .input-group {
+                flex-direction: column;
+            }
+
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="calculator-card">
+        <div class="header">
+            <h1>📡 Subnet Calculator + IP Validator</h1>
+            <p>IP хаяг + CIDR оруулаад сүлжээний мэдээллийг харна уу</p>
+        </div>
+
+        <div class="content">
+            <!-- Input хэсэг -->
+            <div class="input-section">
+                <div class="input-group">
+                    <div class="input-field">
+                        <label>🌐 IP Address + CIDR</label>
+                        <input type="text" id="ipCidrInput" placeholder="192.168.1.25/24" value="192.168.1.25/24">
+                        <div class="hint">Жишээ: 192.168.1.25/24 эсвэл 10.0.0.50/16</div>
+                    </div>
+                    <button id="calculateBtn">📊 Тооцоолох</button>
+                </div>
+            </div>
+
+            <!-- Алдааны мессеж -->
+            <div id="errorMessage" class="error-message" style="display: none;"></div>
+
+            <!-- Үр дүнгийн хэсэг -->
+            <div id="resultsSection" class="results-section">
+                <div class="grid-2">
+                    <div class="result-card">
+                        <div class="result-title">🌐 Network Address</div>
+                        <div class="result-value" id="networkAddr">-</div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-title">📢 Broadcast Address</div>
+                        <div class="result-value" id="broadcastAddr">-</div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-title">📡 Usable IP Range</div>
+                        <div class="result-value small" id="usableRange">-</div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-title">🔢 Total Usable IPs</div>
+                        <div class="result-value" id="totalHosts">-</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Validation хэсэг -->
+            <div class="validation-section">
+                <div class="validation-title">
+                    <span>✅</span> IP Range Validator
+                </div>
+                <div id="validationStatus">
+                    <div class="validation-status">
+                        Одоогийн IP хаяг: <strong id="currentIp">-</strong><br>
+                        <span id="validationResult" class="status-valid">Тооцоолол хийгээгүй байна</span>
+                    </div>
+                </div>
+
+                <div class="test-ip-group">
+                    <input type="text" id="testIpInput" placeholder="Турших IP хаяг (жишээ: 192.168.1.100)">
+                    <button id="testBtn">🔍 Шалгах</button>
+                </div>
+                <div id="testResult" style="margin-top: 10px; font-size: 0.9rem;"></div>
+            </div>
+        </div>
+
+        <footer>
+            <p>💡 Зөв формат: [IP хаяг]/[CIDR] — Жишээ: 192.168.1.100/24 | 10.0.0.1/16 | 172.16.0.1/12</p>
+        </footer>
+    </div>
+
+    <script>
+        class SubnetCalculator {
+            constructor() {
+                this.ipCidrInput = document.getElementById('ipCidrInput');
+                this.calculateBtn = document.getElementById('calculateBtn');
+                this.testBtn = document.getElementById('testBtn');
+                this.testIpInput = document.getElementById('testIpInput');
+
+                // Display elements
+                this.networkAddr = document.getElementById('networkAddr');
+                this.broadcastAddr = document.getElementById('broadcastAddr');
+                this.usableRange = document.getElementById('usableRange');
+                this.totalHosts = document.getElementById('totalHosts');
+                this.currentIp = document.getElementById('currentIp');
+                this.validationResult = document.getElementById('validationResult');
+                this.errorMessage = document.getElementById('errorMessage');
+                this.testResult = document.getElementById('testResult');
+
+                // Store current subnet info
+                this.currentSubnet = null;
+
+                this.initEvents();
+
+                // Auto-calculate on load
+                this.calculate();
+            }
+
+            initEvents() {
+                this.calculateBtn.addEventListener('click', () => this.calculate());
+                this.testBtn.addEventListener('click', () => this.testIp());
+                this.ipCidrInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') this.calculate();
+                });
+                this.testIpInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') this.testIp();
+                });
+            }
+
+            // IP -> Integer
+            ipToInt(ip) {
+                const parts = ip.split('.');
+                if (parts.length !== 4) return null;
+                return parts.reduce((int, octet) => (int << 8) + parseInt(octet), 0) >>> 0;
+            }
+
+            // Integer -> IP
+            intToIp(int) {
+                return [
+                    (int >>> 24) & 255,
+                    (int >>> 16) & 255,
+                    (int >>> 8) & 255,
+                    int & 255
+                ].join('.');
+            }
+
+            // CIDR -> Mask
+            cidrToMask(cidr) {
+                const mask = ~((1 << (32 - cidr)) - 1) >>> 0;
+                return this.intToIp(mask);
+            }
+
+            // Validate IP format
+            isValidIp(ip) {
+                const pattern = /^(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
+                return pattern.test(ip);
+            }
+
+            // Parse IP/CIDR input
+            parseInput(input) {
+                const parts = input.split('/');
+                if (parts.length !== 2) {
+                    return { error: 'IP/CIDR форматыг ашиглана уу. Жишээ: 192.168.1.25/24' };
+                }
+
+                const ip = parts[0].trim();
+                const cidr = parseInt(parts[1].trim());
+
+                if (!this.isValidIp(ip)) {
+                    return { error: 'IP хаяг буруу байна' };
+                }
+
+                if (isNaN(cidr) || cidr < 1 || cidr > 32) {
+                    return { error: 'CIDR нь 1-32 хооронд байх ёстой' };
+                }
+
+                return { ip, cidr };
+            }
+
+            // Main calculation
+            calculate() {
+                this.hideError();
+                const input = this.ipCidrInput.value.trim();
+                const parsed = this.parseInput(input);
+
+                if (parsed.error) {
+                    this.showError(parsed.error);
+                    return;
+                }
+
+                const { ip, cidr } = parsed;
+                const ipInt = this.ipToInt(ip);
+                const maskInt = ~((1 << (32 - cidr)) - 1) >>> 0;
+
+                // Network address
+                const networkInt = ipInt & maskInt;
+                const networkAddr = this.intToIp(networkInt);
+
+                // Broadcast address
+                const hostBits = 32 - cidr;
+                const broadcastInt = networkInt | ((1 << hostBits) - 1);
+                const broadcastAddr = this.intToIp(broadcastInt);
+
+                // Usable range
+                const firstUsableInt = networkInt + 1;
+                const lastUsableInt = broadcastInt - 1;
+                const firstUsable = this.intToIp(firstUsableInt);
+                const lastUsable = this.intToIp(lastUsableInt);
+
+                // Total usable hosts
+                const totalUsable = Math.pow(2, hostBits) - 2;
+
+                // Save current subnet for validation
+                this.currentSubnet = {
+                    networkInt,
+                    broadcastInt,
+                    firstUsableInt,
+                    lastUsableInt,
+                    cidr,
+                    networkAddr,
+                    broadcastAddr
+                };
+
+                // Update UI
+                this.networkAddr.textContent = `${networkAddr}/${cidr}`;
+                this.broadcastAddr.textContent = broadcastAddr;
+                this.usableRange.textContent = `${firstUsable} → ${lastUsable}`;
+                this.totalHosts.textContent = `${totalUsable} хаяг`;
+                this.currentIp.textContent = ip;
+
+                // Validate current IP
+                this.validateCurrentIp(ipInt);
+
+                // Clear test result
+                this.testResult.innerHTML = '';
+                this.testIpInput.value = '';
+            }
+
+            validateCurrentIp(ipInt) {
+                if (!this.currentSubnet) return;
+
+                const { networkInt, broadcastInt } = this.currentSubnet;
+                const isValid = ipInt >= networkInt && ipInt <= broadcastInt;
+
+                if (isValid) {
+                    this.validationResult.innerHTML = '✅ Баталгаажсан: Энэ IP хаяг нь сүлжээний хязгаарт багтаж байна';
+                    this.validationResult.className = 'status-valid';
+                } else {
+                    this.validationResult.innerHTML = '❌ Баталгаажаагүй: Энэ IP хаяг энэ сүлжээнд хамаарахгүй байна';
+                    this.validationResult.className = 'status-invalid';
+                }
+            }
+
+            testIp() {
+                if (!this.currentSubnet) {
+                    this.testResult.innerHTML = '<span style="color:#e74c3c;">⚠️ Эхлээд тооцоолол хийгээрэй</span>';
+                    return;
+                }
+
+                const testIp = this.testIpInput.value.trim();
+                if (!testIp) {
+                    this.testResult.innerHTML = '<span style="color:#e74c3c;">⚠️ IP хаяг оруулна уу</span>';
+                    return;
+                }
+
+                if (!this.isValidIp(testIp)) {
+                    this.testResult.innerHTML = '<span style="color:#e74c3c;">❌ Буруу IP хаяг формат</span>';
+                    return;
+                }
+
+                const testIpInt = this.ipToInt(testIp);
+                const { networkInt, broadcastInt, networkAddr, broadcastAddr, cidr } = this.currentSubnet;
+
+                const isValid = testIpInt >= networkInt && testIpInt <= broadcastInt;
+
+                if (isValid) {
+                    this.testResult.innerHTML = `
+                        <span style="color:#27ae60;">✅ "${testIp}" нь ${networkAddr}/${cidr} сүлжээнд БАГТАЖ байна</span>
+                        <br><small>Хязгаар: ${networkAddr} → ${broadcastAddr}</small>
+                    `;
+                } else {
+                    this.testResult.innerHTML = `
+                        <span style="color:#e74c3c;">❌ "${testIp}" нь ${networkAddr}/${cidr} сүлжээнд БАГТАХГҮЙ байна</span>
+                        <br><small>Хязгаар: ${networkAddr} → ${broadcastAddr}</small>
+                    `;
+                }
+            }
+
+            showError(message) {
+                this.errorMessage.textContent = message;
+                this.errorMessage.style.display = 'block';
+                setTimeout(() => {
+                    this.errorMessage.style.display = 'none';
+                }, 3000);
+            }
+
+            hideError() {
+                this.errorMessage.style.display = 'none';
+            }
+        }
+
+        // Initialize app
+        const app = new SubnetCalculator();
+    </script>
+</body>
+
+</html>
