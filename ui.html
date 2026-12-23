@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+*{box-sizing:border-box}body{margin:0;padding:20px;background:#111827;color:#F4F4F5;font:13px Inter,Arial,sans-serif}
+h1{font-size:20px;margin:0 0 6px;letter-spacing:-.5px}p{color:#9CA3AF;line-height:1.5;margin:0 0 16px}
+.drop{border:1px dashed #475569;border-radius:12px;padding:18px;text-align:center;background:#1B2434;margin:12px 0}
+input{width:100%;font-size:12px;color:#CBD5E1}button{width:100%;border:0;border-radius:9px;background:#2563EB;color:white;padding:13px;font-weight:700;cursor:pointer;margin-top:12px}
+button:disabled{opacity:.5;cursor:wait}.hint{font-size:11px;color:#94A3B8;margin-top:10px;line-height:1.5}
+#status{margin-top:12px;color:#93C5FD;min-height:18px;line-height:1.4}
+.pill{display:inline-block;padding:5px 8px;background:#263449;border-radius:99px;color:#BFDBFE;font-size:10px;margin:0 4px 8px 0}
+</style>
+</head>
+<body>
+<h1>FIGMA DEER <span style="color:#60A5FA">V4.0</span></h1>
+<p>Photorealistic-first brand book generator. Upload your real product and campaign photos, then generate the full 10-page system.</p>
+<div><span class="pill">10 editable pages</span><span class="pill">Photo-driven layouts</span><span class="pill">Brand styles</span></div>
+<div class="drop">
+  <strong>Upload photography</strong>
+  <p style="margin:7px 0 12px">Select multiple JPG, PNG or WebP images. Suggested order: hero hoodie, front view, back view, fabric macro, label / packaging, editorial fit.</p>
+  <input id="files" type="file" accept="image/png,image/jpeg,image/webp" multiple>
+</div>
+<div class="hint">Your first uploaded photo is used as the hero image. Additional photos are cycled through the product, fabric, packaging and social layouts. Use at least 4–6 photos for the best result. If no photos are selected, editable photo placeholders will be created.</div>
+<button id="run">GENERATE BRAND BOOK</button>
+<div id="status">Ready.</div>
+<script>
+const run=document.getElementById("run"),status=document.getElementById("status"),input=document.getElementById("files");
+function readFile(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve({name:file.name,bytes:Array.from(new Uint8Array(r.result))});r.onerror=reject;r.readAsArrayBuffer(file);});}
+run.onclick=async()=>{
+  run.disabled=true;status.textContent="Preparing photography…";
+  try{
+    const files=Array.from(input.files||[]);
+    const photos=[];
+    for(const file of files) photos.push(await readFile(file));
+    status.textContent=photos.length?`Importing ${photos.length} photo(s)…`:"Building with photo placeholders…";
+    parent.postMessage({pluginMessage:{type:"run",photos}},"*");
+  }catch(e){status.textContent="Could not read selected files: "+e.message;run.disabled=false;}
+};
+onmessage=(event)=>{
+  const msg=event.data.pluginMessage;if(!msg)return;
+  if(msg.type==="progress")status.textContent=msg.message;
+  if(msg.type==="done"){status.textContent=`Success — ${msg.count} pages created. Open the FD_V4 pages in the page list.`;run.disabled=false;}
+  if(msg.type==="error"){status.textContent="Error: "+msg.message;run.disabled=false;}
+};
+</script>
+</body>
+</html>
